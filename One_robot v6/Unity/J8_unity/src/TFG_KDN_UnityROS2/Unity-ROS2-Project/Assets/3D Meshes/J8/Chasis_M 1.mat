@@ -56,7 +56,7 @@ Material:
     - _Parallax: 0.005
     - _Smoothness: 0
     m_Colors:
-    - _BaseColor: {r: 0, g: 0.080246925, b: 1, a: 1}
-    - _Color: {r: 0, g: 0.0802469, b: 1, a: 1}
+    - _BaseColor: {r: 0, g: 0.60500526, b: 0.00056356326, a: 1}
+    - _Color: {r: 0, g: 0.60500526, b: 0.00056356326, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

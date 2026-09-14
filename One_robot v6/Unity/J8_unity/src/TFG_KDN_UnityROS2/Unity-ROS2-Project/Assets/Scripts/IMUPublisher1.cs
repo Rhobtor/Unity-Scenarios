@@ -14,7 +14,7 @@ public class GPSIMUPublisher : MonoBehaviour
     public double referenceAltitude = 50.0;
     private const double EarthRadius = 6378137.0;
 
-    // Frecuencia de publicación
+    // Frecuencia de publicaciï¿½n
     public float gpsPublishFrequency = 1.0f;
     public float imuPublishFrequency = 200.0f;
 
@@ -61,8 +61,8 @@ public class GPSIMUPublisher : MonoBehaviour
     {
         Vector3 relativePosition = fixpositionObject.transform.position;
 
-        double deltaLatitude = (relativePosition.x / (EarthRadius * Math.Cos(referenceLatitude * Math.PI / 180.0))) * (180.0 / Math.PI);
-        double deltaLongitude = (relativePosition.z / EarthRadius) * (180.0 / Math.PI);
+        double deltaLatitude = (relativePosition.x / EarthRadius) * (180.0 / Math.PI);
+        double deltaLongitude = (relativePosition.z / (EarthRadius * Math.Cos(referenceLatitude * Math.PI / 180.0))) * (180.0 / Math.PI);
         double deltaAltitude = relativePosition.y;
 
         double latitude = referenceLatitude + deltaLatitude;

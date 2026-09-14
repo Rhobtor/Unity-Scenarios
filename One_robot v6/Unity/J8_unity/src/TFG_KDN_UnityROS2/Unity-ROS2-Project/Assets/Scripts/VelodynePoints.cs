@@ -118,6 +118,10 @@ public class VelodyneVLP16RealisticPublisher : MonoBehaviour
     public float[] rangeBiasByRingMeters = new float[16];
     [Tooltip("Multiplicador de ruido por anillo.")]
     public float[] rangeNoiseScaleByRing = new float[16];
+    [Tooltip("Ruido adicional (1 sigma) al alcanzar maxRange. Escala linealmente con la distancia.")]
+    [Range(0f, 1f)] public float rangeNoiseAtMaxRangeStdMeters = 0f;
+    [Tooltip("Cuantiza la distancia medida. 0 desactiva la cuantización.")]
+    [Range(0f, 0.1f)] public float rangeQuantizationMeters = 0f;
 
     [Header("Jitter angular del haz")]
     public bool enableAngularJitter = true;
@@ -422,6 +426,8 @@ public class VelodyneVLP16RealisticPublisher : MonoBehaviour
         azimuthJitterStdDeg = Mathf.Max(0f, azimuthJitterStdDeg);
         elevationJitterStdDeg = Mathf.Max(0f, elevationJitterStdDeg);
         rangeNoiseStdMeters = Mathf.Max(0f, rangeNoiseStdMeters);
+        rangeNoiseAtMaxRangeStdMeters = Mathf.Max(0f, rangeNoiseAtMaxRangeStdMeters);
+        rangeQuantizationMeters = Mathf.Max(0f, rangeQuantizationMeters);
         intensityNoiseStd = Mathf.Max(0f, intensityNoiseStd);
         grazingEndDeg = Mathf.Clamp(grazingEndDeg, 0f, 89.9f);
         grazingStartDeg = Mathf.Clamp(grazingStartDeg, 0f, grazingEndDeg);
@@ -983,9 +989,13 @@ public class VelodyneVLP16RealisticPublisher : MonoBehaviour
 
         if (enableRangeNoise)
         {
-            float sigma = rangeNoiseStdMeters * rangeNoiseScaleByRing[ring] * GetLayerNoiseMultiplier(layer);
+            float distanceNoise = rangeNoiseAtMaxRangeStdMeters * Mathf.InverseLerp(minRange, maxRange, trueRange);
+            float sigma = (rangeNoiseStdMeters + distanceNoise) * rangeNoiseScaleByRing[ring] * GetLayerNoiseMultiplier(layer);
             measured += NextGaussian(0f, sigma);
         }
+
+        if (rangeQuantizationMeters > 0f)
+            measured = Mathf.Round(measured / rangeQuantizationMeters) * rangeQuantizationMeters;
 
         return measured;
     }

@@ -16,7 +16,7 @@ public class NavSatFixPublisher : MonoBehaviour
     // Radio de la Tierra en metros
     private const double EarthRadius = 6378137.0;
 
-    // Frecuencia de publicación
+    // Frecuencia de publicaciï¿½n
     public float publishFrequency = 1.0f;
     private float timeElapsed;
 
@@ -39,12 +39,12 @@ public class NavSatFixPublisher : MonoBehaviour
 
     void PublishGPSData()
     {
-        // Obtener la posición relativa del GameObject en Unity
+        // Obtener la posiciï¿½n relativa del GameObject en Unity
         Vector3 relativePosition = fixposition_GPS.transform.position;
 
         // Calcular las coordenadas GPS
-        double deltaLatitude = (relativePosition.x / (EarthRadius * Math.Cos(referenceLatitude * Math.PI / 180.0))) * (180.0 / Math.PI);
-        double deltaLongitude = (relativePosition.z / EarthRadius) * (180.0 / Math.PI); 
+        double deltaLatitude = (relativePosition.x / EarthRadius) * (180.0 / Math.PI);
+        double deltaLongitude = (relativePosition.z / (EarthRadius * Math.Cos(referenceLatitude * Math.PI / 180.0))) * (180.0 / Math.PI);
         double deltaAltitude = relativePosition.y;
 
         double latitude = referenceLatitude + deltaLatitude;

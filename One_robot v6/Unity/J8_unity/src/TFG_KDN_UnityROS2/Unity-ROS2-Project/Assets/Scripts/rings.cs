@@ -19,7 +19,7 @@ public class PolarOverlay : MonoBehaviour
     [Header("Polar grid (paper defaults)")]
     public float innerRadius = 0.0f;            // R0 (0 si quieres [0,4), 0.8 si excluyes footprint)
     public float[] ringRadii = { 4f, 8f, 10f }; // R1,R2,R3
-    public int sectors = 24;                    // K
+    public int sectors = 24;                    // K (0 para desactivar sectores)
     public int circleSegments = 160;
 
     [Header("Draw toggles")]
@@ -105,7 +105,7 @@ public class PolarOverlay : MonoBehaviour
 
     void OnValidate()
     {
-        sectors = Mathf.Max(1, sectors);
+        sectors = Mathf.Max(0, sectors);
         circleSegments = Mathf.Max(16, circleSegments);
         squareSize = Mathf.Max(0.01f, squareSize);
         innerRadius = Mathf.Max(0f, innerRadius);
@@ -222,6 +222,8 @@ public class PolarOverlay : MonoBehaviour
 
     void BuildSectors()
     {
+        if (sectors == 0) return;
+
         float outer = GetOuterRadius();
 
         sectorLRs = new LineRenderer[sectors];
@@ -244,6 +246,7 @@ public class PolarOverlay : MonoBehaviour
     {
         if (highlightedCells == null || highlightedCells.Length == 0) return;
         if (ringRadii == null || ringRadii.Length == 0) return;
+        if (sectors == 0) return;
 
         // Boundaries: [innerRadius, R1, R2, ...]
         float[] bounds = new float[ringRadii.Length + 1];
