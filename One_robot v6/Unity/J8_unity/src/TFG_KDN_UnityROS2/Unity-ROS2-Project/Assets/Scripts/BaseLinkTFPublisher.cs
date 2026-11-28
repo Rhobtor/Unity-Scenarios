@@ -1,5 +1,6 @@
 using UnityEngine;
 using Unity.Robotics.ROSTCPConnector;
+using Unity.Robotics.ROSTCPConnector.ROSGeometry;
 
 using RosMessageTypes.Tf2;               // tf2_msgs/TFMessage
 using RosMessageTypes.Geometry;          // geometry_msgs/Transform, Vector3, Quaternion
@@ -13,6 +14,7 @@ public class BaseLinkTFPublisher : MonoBehaviour
     public string childFrame  = "base_link";
     public float publishRate  = 30f; // Hz
     public Transform poseSource;
+    public VelodyneVLP16RealisticPublisher velodyneSource;
 
     ROSConnection ros;
     float tAccum;
@@ -36,6 +38,15 @@ public class BaseLinkTFPublisher : MonoBehaviour
 
     void Start()
     {
+        if (velodyneSource != null &&
+            (!velodyneSource.isActiveAndEnabled || !velodyneSource.publishInRosFrame ||
+             string.IsNullOrWhiteSpace(velodyneSource.frameId) ||
+             velodyneSource.frameId == childFrame || velodyneSource.frameId == parentFrame))
+        {
+            Debug.LogError("BaseLinkTFPublisher: the assigned Velodyne must be active, publish FLU points, and have a distinct frame ID.", this);
+            enabled = false;
+            return;
+        }
         ros = ROSConnection.GetOrCreateInstance();
         ros.RegisterPublisher<TFMessageMsg>("/tf");
     }
@@ -52,32 +63,39 @@ public class BaseLinkTFPublisher : MonoBehaviour
 
     void PublishTF()
     {
+        ros.Publish("/tf", BuildTransforms(NowRosTime()));
+    }
+
+    public TFMessageMsg BuildTransforms(TimeMsg stamp)
+    {
         Transform source = poseSource != null ? poseSource : transform;
+        var basePose = new Pose(source.position, source.rotation);
+        var baseTf = CreateTransform(Pose.identity, basePose, parentFrame, childFrame, stamp);
+        if (velodyneSource == null)
+        {
+            return new TFMessageMsg(new[] { baseTf });
+        }
 
-        // --- POSICIÓN: Unity -> ROS base (x=z_u, y=-x_u, z=y_u) ---
-        Vector3 pU = source.position;
-        var translation = new Vector3Msg(pU.z, -pU.x, pU.y);
+        var sensorTf = CreateTransform(basePose, velodyneSource.GetPublishedFramePose(),
+                                       childFrame, velodyneSource.frameId, stamp);
+        return new TFMessageMsg(new[] { baseTf, sensorTf });
+    }
 
-        // --- ORIENTACIÓN: yaw plano (ROS yaw = - Unity yaw) ---
-        float yawUnity = Mathf.Atan2(source.forward.x, source.forward.z);
-        float yawRos   = -yawUnity;
-        float half     = 0.5f * yawRos;
-        var rotation   = new QuaternionMsg(0f, 0f, Mathf.Sin(half), Mathf.Cos(half));
-
-        var t = new TransformMsg(translation, rotation);
-
-        // Header explícito
-        var header = new HeaderMsg();
-        header.stamp = NowRosTime();
-        header.frame_id = parentFrame;
-
-        var ts = new TransformStampedMsg();
-        ts.header = header;
-        ts.child_frame_id = childFrame;
-        ts.transform = t;
-
-        var tf = new TFMessageMsg(new TransformStampedMsg[] { ts });
-        ros.Publish("/tf", tf);
+    public static TransformStampedMsg CreateTransform(
+        Pose parentWorld, Pose childWorld, string parent, string child, TimeMsg stamp)
+    {
+        // World positions retain metres even under scaled Unity ancestors.
+        Quaternion inverseParent = Quaternion.Inverse(parentWorld.rotation);
+        Vector3 position = FLU.ConvertFromRUF(inverseParent * (childWorld.position - parentWorld.position));
+        Quaternion orientation = FLU.ConvertFromRUF(inverseParent * childWorld.rotation);
+        return new TransformStampedMsg
+        {
+            header = new HeaderMsg { stamp = stamp, frame_id = parent },
+            child_frame_id = child,
+            transform = new TransformMsg(
+                new Vector3Msg(position.x, position.y, position.z),
+                new QuaternionMsg(orientation.x, orientation.y, orientation.z, orientation.w))
+        };
     }
 
     static TimeMsg NowRosTime()

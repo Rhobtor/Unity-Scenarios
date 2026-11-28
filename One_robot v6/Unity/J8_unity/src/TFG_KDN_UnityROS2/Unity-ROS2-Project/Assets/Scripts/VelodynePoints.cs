@@ -909,6 +909,12 @@ public class VelodyneVLP16RealisticPublisher : MonoBehaviour
         return Quaternion.Euler(mountEulerDeg);
     }
 
+    public Pose GetPublishedFramePose()
+    {
+        Transform frameT = lidarOrigin != null ? lidarOrigin : transform;
+        return new Pose(frameT.position, frameT.rotation * GetMountRotation());
+    }
+
     void DrawFrameAxes(Vector3 origin, Quaternion rotation, float axisLength, float alpha)
     {
         Color old = Gizmos.color;
@@ -1090,11 +1096,10 @@ public class VelodyneVLP16RealisticPublisher : MonoBehaviour
         float timeSec,
         byte returnType)
     {
-        Transform frameT = lidarOrigin != null ? lidarOrigin : transform;
-        Quaternion frameRotation = frameT.rotation * GetMountRotation();
+        Pose frame = GetPublishedFramePose();
 
         Vector3 pWorld = originWorld + dirWorld.normalized * range;
-        Vector3 pLocal = Quaternion.Inverse(frameRotation) * (pWorld - frameT.position);
+        Vector3 pLocal = Quaternion.Inverse(frame.rotation) * (pWorld - frame.position);
 
         float x, y, z;
         if (publishInRosFrame)
